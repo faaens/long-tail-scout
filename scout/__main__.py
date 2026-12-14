@@ -72,7 +72,7 @@ def print_report(store: Store) -> None:
 
 def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(line_buffering=True)
+        sys.stdout.reconfigure(line_buffering=True, errors="replace")
     env_file = load_env()
     ap = argparse.ArgumentParser(prog="scout")
     ap.add_argument("--db", default=os.environ.get("SCOUT_DB", "scout.db"))

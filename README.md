@@ -70,6 +70,18 @@ Every price, liquidity, volume, buyer count and trade statistic in a decision co
 - `getAccountInfo` with `jsonParsed` on each token mint: mint and freeze authorities, supply, decimals and Token-2022 extensions, straight from the chain. These drive the hard flags. If the RPC fails, the agent falls back to CoinGecko's authority fields and records the RPC error.
 - With a private RPC (`SOLANA_RPC_URL`, for example a free Helius endpoint): `getTokenLargestAccounts` plus `getMultipleAccounts` to resolve token-account owners, so pool vaults and known AMM authorities (Raydium AMM v4, CPMM, LaunchLab) are excluded before concentration is measured. The public endpoint rate-limits these calls, so the check is off there unless `SCOUT_HOLDERS=on`.
 
+## First live run
+
+14 December 2026, 02:45–10:04 UTC, keyless API, public RPC, no LLM. 687 calls: 19 WATCH, 423 AVOID, 245 SKIP. Median price move since the call, measured on the call's own pool (dead pools count as −100%):
+
+| Verdict | 15 min | 1 h | 6 h |
+| --- | --- | --- | --- |
+| WATCH | −12% (n=19) | −38% (n=18) | −71% (n=7) |
+| AVOID | −39% (n=398) | −69% (n=362) | −100% (n=197) |
+| SKIP (control) | −100% (n=233) | −100% (n=220) | −100% (n=159) |
+
+Most young Solana tokens collapse within hours, and the scorecard shows it. WATCH tokens fell far less than skipped or avoided ones at every horizon, but they still fell: WATCH is a shortlist for research, not a buy signal. The agent also withdrew 7 WATCH calls during the run (4 price drops, 3 liquidity pulls). The full recording is in `docs/demo.db` (`python -m scout demo`).
+
 ## Configuration
 
 See [`env.example`](env.example). Every setting is optional.
