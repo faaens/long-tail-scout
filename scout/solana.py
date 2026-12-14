@@ -1,7 +1,9 @@
-"""Read-only Solana JSON-RPC checks on a token mint: authorities, supply and risky Token-2022 extensions."""
+"""Read-only Solana JSON-RPC checks on a token mint: authorities, Token-2022 extensions and holder concentration."""
 from __future__ import annotations
 
 import json
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import Any, Callable
@@ -9,13 +11,38 @@ from typing import Any, Callable
 # Token-2022 extensions that let the issuer take, block or tax holders' tokens.
 RISKY_EXTENSIONS = {"permanentDelegate", "transferHook", "transferFeeConfig", "nonTransferable", "defaultAccountState", "pausableConfig"}
 
+# Owners of liquidity vaults: their balances are pool reserves, not holders.
+AMM_AUTHORITIES = {
+    "5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1",  # Raydium AMM v4
+    "GpMZbSM2GgvTKHJirzeGfMFoaZ8UR2X7F4v8vHTvxFbL",  # Raydium CPMM
+    "WLHv2UAZm6z4KyaaELi5pjdbJh6RESMva1Rnn8pJVVh",   # Raydium LaunchLab
+}
+
 Post = Callable[[str, dict], Any]
 
 
-def http_post_json(url: str, body: dict) -> Any:
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "User-Agent": "long-tail-scout/0.1"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+def http_post_json(url: str, body: dict, retries: int = 3) -> Any:
+    data = json.dumps(body).encode()
+    for attempt in range(retries + 1):
+        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "long-tail-scout/0.2"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                result = json.loads(resp.read().decode("utf-8"))
+            if (result.get("error") or {}).get("code") == 429 and attempt < retries:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            return result
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 502, 503) and attempt < retries:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise
+        except urllib.error.URLError:
+            if attempt < retries:
+                time.sleep(1 + attempt)
+                continue
+            raise
+    raise RuntimeError("unreachable")
 
 
 @dataclass
@@ -48,4 +75,28 @@ class SolanaRPC:
             "supply": info.get("supply"),
             "decimals": info.get("decimals"),
             "risky_extensions": sorted(exts & RISKY_EXTENSIONS),
+        }
+
+    def holder_concentration(self, mint: str, pool: str, supply: str | int | None) -> dict:
+        """Top holders read from the chain, excluding liquidity vaults owned by the pool or a known AMM authority."""
+        try:
+            largest = (self.call("getTokenLargestAccounts", [mint]) or {}).get("value") or []
+            accounts = [a["address"] for a in largest]
+            infos = (self.call("getMultipleAccounts", [accounts, {"encoding": "jsonParsed"}]) or {}).get("value") or []
+        except Exception as e:
+            return {"error": str(e)[:120]}
+        total = int(supply or 0)
+        if not total or not largest:
+            return {"error": "no supply or holders"}
+        holders = []
+        for acc, info in zip(largest, infos):
+            owner = ((((info or {}).get("data") or {}).get("parsed") or {}).get("info") or {}).get("owner")
+            if owner == pool or owner in AMM_AUTHORITIES:
+                continue
+            holders.append(int(acc.get("amount") or 0))
+        holders.sort(reverse=True)
+        return {
+            "top1_pct": round(100 * holders[0] / total, 1) if holders else 0.0,
+            "top10_pct": round(100 * sum(holders[:10]) / total, 1),
+            "excluded_vaults": len(largest) - len(holders),
         }

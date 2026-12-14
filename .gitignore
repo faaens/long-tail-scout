@@ -1,7 +1,10 @@
-﻿.env
+.env
 *.db
 *.db-journal
 alerts.jsonl
 __pycache__/
 .venv/
 *.log
+!docs/demo.db
+*.db-wal
+*.db-shm

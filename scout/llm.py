@@ -10,8 +10,8 @@ import os
 import urllib.request
 
 SYSTEM = (
-    "You are a cautious onchain analyst. You get evidence about a new Solana token pool from CoinGecko's onchain API "
-    "and the token mint account. Reply with JSON only: {\"verdict\": \"WATCH\"|\"SKIP\"|\"AVOID\", \"brief\": \"<=60 words\"}. "
+    "You are a cautious onchain analyst. You get evidence about a new Solana token pool from CoinGecko's onchain API (pool, token info, recent trades) "
+    "and the Solana mint account. In the brief, use no verdict word other than your own verdict. Reply with JSON only: {\"verdict\": \"WATCH\"|\"SKIP\"|\"AVOID\", \"brief\": \"<=60 words\"}. "
     "Cite only numbers present in the evidence. This is research, not financial advice."
 )
 
@@ -52,6 +52,16 @@ def ask(evidence: dict, rule_verdict: str) -> dict | None:
         return json.loads(text[start : end + 1])
     except Exception:
         return None
+
+
+def valid(answer: dict, rule_verdict: str) -> bool:
+    """Reject answers whose verdict is unknown or whose brief argues for a different verdict."""
+    verdict = answer.get("verdict")
+    brief = str(answer.get("brief") or "")
+    if verdict not in ("WATCH", "SKIP", "AVOID") or not brief.strip():
+        return False
+    final = merge(rule_verdict, verdict)
+    return not any(word in brief.upper() for word in {"WATCH", "SKIP", "AVOID"} - {final})
 
 
 def merge(rule_verdict: str, llm_verdict: str | None) -> str:
