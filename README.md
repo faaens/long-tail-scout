@@ -6,6 +6,10 @@ Built for the AI Agents track of *Long Tail: a Coingecko API Hackathon on Solana
 
 ![Dashboard](docs/dashboard.png)
 
+![An AVOID call with its evidence: wash-trading flag, CoinGecko endpoints and the Solana mint read](docs/avoid.png)
+
+![WATCH calls with quality signals, horizon grades and two withdrawn calls](docs/watch.png)
+
 ## Why
 
 Hundreds of Solana tokens launch every hour. Screeners show momentum and leave the safety checks to the trader, and volume is cheap to fake. Long Tail Scout asks two questions before it calls anything: can the token be inflated or frozen (the chain answers), and is the activity real or three wallets trading with themselves (the trade tape answers). It never calls WATCH while a hard risk is present, and it publishes whether its WATCH calls actually beat the tokens it skipped.
