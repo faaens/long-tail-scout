@@ -20,7 +20,7 @@ Python 3.11+ and no third-party packages.
 
 ```bash
 git clone https://github.com/fogvale/long-tail-scout && cd long-tail-scout
-cp env.example .env            # optional: CoinGecko key, private Solana RPC, LLM endpoint, Telegram
+cp .env.example .env           # optional: CoinGecko key, private Solana RPC, LLM endpoint, Telegram
 python -m scout run --serve    # agent loop every 120 s + dashboard on http://127.0.0.1:8787
 ```
 
@@ -88,7 +88,7 @@ Most young Solana tokens collapse within hours, and the scorecard shows it. WATC
 
 ## Configuration
 
-See [`env.example`](env.example). Every setting is optional.
+See [`.env.example`](.env.example). Every setting is optional.
 
 ## Limits
 
