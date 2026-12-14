@@ -72,15 +72,15 @@ Every price, liquidity, volume, buyer count and trade statistic in a decision co
 
 ## First live run
 
-14 December 2026, 02:45–10:04 UTC, keyless API, public RPC, no LLM. 687 calls: 19 WATCH, 423 AVOID, 245 SKIP. Median price move since the call, measured on the call's own pool (dead pools count as −100%):
+14 December 2026, 02:45–13:29 UTC, keyless API, public RPC, no LLM. 1,061 calls: 26 WATCH, 638 AVOID, 397 SKIP. Median price move since the call, measured on the call's own pool (dead pools count as −100%):
 
 | Verdict | 15 min | 1 h | 6 h |
 | --- | --- | --- | --- |
-| WATCH | −12% (n=19) | −38% (n=18) | −71% (n=7) |
-| AVOID | −39% (n=398) | −69% (n=362) | −100% (n=197) |
-| SKIP (control) | −100% (n=233) | −100% (n=220) | −100% (n=159) |
+| WATCH | −14% (n=25) | −33% (n=22) | −53% (n=16) |
+| AVOID | −37% (n=614) | −64% (n=592) | −100% (n=398) |
+| SKIP (control) | −100% (n=389) | −100% (n=371) | −100% (n=294) |
 
-Most young Solana tokens collapse within hours, and the scorecard shows it. WATCH tokens fell far less than skipped or avoided ones at every horizon, but they still fell: WATCH is a shortlist for research, not a buy signal. The agent also withdrew 7 WATCH calls during the run (4 price drops, 3 liquidity pulls). The full recording is in `docs/demo.db` (`python -m scout demo`).
+Most young Solana tokens collapse within hours, and the scorecard shows it. WATCH tokens fell far less than skipped or avoided ones at every horizon, but they still fell: WATCH is a shortlist for research, not a buy signal. The agent also withdrew 10 WATCH calls during the run (5 price drops, 5 liquidity pulls). The full recording is in `docs/demo.db` (`python -m scout demo`).
 
 ## Configuration
 
