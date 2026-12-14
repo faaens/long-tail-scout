@@ -1,8 +1,9 @@
-"""SQLite memory: every decision the agent made and later price checks, so it can grade its own calls."""
+﻿"""SQLite memory: every decision the agent made and later price checks, so it can grade its own calls."""
 from __future__ import annotations
 
 import json
 import sqlite3
+import statistics
 from datetime import datetime, timezone
 
 SCHEMA = """
@@ -26,12 +27,12 @@ def now_iso() -> str:
 
 class Store:
     def __init__(self, path: str = "scout.db"):
-        self.db = sqlite3.connect(path)
+        self.db = sqlite3.connect(path, timeout=10)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
 
-    def seen(self, token: str, pool: str) -> bool:
-        return self.db.execute("SELECT 1 FROM decisions WHERE token=? AND pool=?", (token, pool)).fetchone() is not None
+    def seen(self, token: str) -> bool:
+        return self.db.execute("SELECT 1 FROM decisions WHERE token=?", (token,)).fetchone() is not None
 
     def record(self, pool: dict, decision: dict, evidence: dict, brief: str = "") -> None:
         self.db.execute(
@@ -76,7 +77,7 @@ class Store:
             moves = [d["change_pct"] for d in self.decisions(1000) if d["verdict"] == verdict and d["change_pct"] is not None]
             card[verdict] = {
                 "calls": len(moves),
-                "median_change_pct": sorted(moves)[len(moves) // 2] if moves else None,
+                "median_change_pct": statistics.median(moves) if moves else None,
                 "share_down_50pct": sum(m <= -50 for m in moves) / len(moves) if moves else None,
             }
         return card

@@ -31,7 +31,7 @@ class Scout:
         pools = parse_pools(self.cg.new_pools()) + parse_pools(self.cg.trending_pools())
         unique, seen = [], set()
         for p in pools:
-            if p["token"] and p["token"] not in seen and not self.store.seen(p["token"], p["pool"]):
+            if p["token"] and p["token"] not in seen and not self.store.seen(p["token"]):
                 seen.add(p["token"])
                 unique.append(p)
         return unique
@@ -45,7 +45,8 @@ class Scout:
         # CoinGecko also reports authorities; prefer the chain, fall back to CoinGecko when RPC failed.
         if "error" in mint:
             mint = {"mint_authority": info.get("mint_authority"), "freeze_authority": info.get("freeze_authority"),
-                    "risky_extensions": [], "rpc_error": mint["error"]}
+                    "risky_extensions": [], "rpc_error": mint["error"],
+                    "authorities_from_coingecko": "mint_authority" in info and "freeze_authority" in info}
         return info, mint
 
     def act(self, pool: dict, decision: dict, brief: str) -> None:

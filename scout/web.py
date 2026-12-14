@@ -1,4 +1,4 @@
-"""Local dashboard: the agent's decisions, evidence and self-graded track record. Read-only over the SQLite store."""
+﻿"""Local dashboard: the agent's decisions, evidence and self-graded track record. Read-only over the SQLite store."""
 from __future__ import annotations
 
 import html
@@ -27,7 +27,7 @@ footer{margin-top:24px;color:var(--mut);font-size:12px}a{color:inherit}
 
 
 def _money(v):
-    return f"${v:,.0f}" if isinstance(v, (int, float)) else "–"
+    return f"${v:,.0f}" if isinstance(v, (int, float)) else "â€“"
 
 
 def render(store: Store) -> str:
@@ -37,7 +37,7 @@ def render(store: Store) -> str:
 
     def med(v):
         m = card[v]["median_change_pct"]
-        return "–" if m is None else f"{m:+.0f}%"
+        return "â€“" if m is None else f"{m:+.0f}%"
 
     cards = "".join(f'<div class="card">{html.escape(t)}<b>{html.escape(str(v))}</b></div>' for t, v in [
         ("Tokens investigated", len(decisions)),
@@ -48,12 +48,12 @@ def render(store: Store) -> str:
     rows = []
     for d in decisions:
         chg = d["change_pct"]
-        chg_html = "–" if chg is None else f'<span class="{"up" if chg >= 0 else "down"}">{chg:+.0f}%</span>'
+        chg_html = "â€“" if chg is None else f'<span class="{"up" if chg >= 0 else "down"}">{chg:+.0f}%</span>'
         link = f"https://www.geckoterminal.com/solana/pools/{d['pool']}"
         rows.append(
             f"<tr><td>{html.escape(d['decided_at'][5:16].replace('T', ' '))}</td>"
             f'<td><a href="{html.escape(link)}" target="_blank" rel="noopener">{html.escape(d["symbol"] or "?")}</a><br><small>{html.escape(d["dex"] or "")}</small></td>'
-            f'<td class="v {d["verdict"]}">{d["verdict"]}</td><td class="brief">{html.escape(d["brief"] or "")}</td>'
+            f'<td class="v {html.escape(d["verdict"])}">{html.escape(d["verdict"])}</td><td class="brief">{html.escape(d["brief"] or "")}</td>'
             f'<td class="num">{_money(d["liquidity_usd"])}</td><td class="num">{chg_html}</td></tr>'
         )
     return PAGE.replace("{cards}", cards).replace("{rows}", "".join(rows) or '<tr><td colspan="6">No decisions yet. Run a cycle.</td></tr>')
@@ -63,6 +63,12 @@ def serve(db_path: str, host: str = "127.0.0.1", port: int = 8787) -> None:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             store = Store(db_path)
+            try:
+                self._respond(store)
+            finally:
+                store.db.close()
+
+        def _respond(self, store):
             if self.path.startswith("/api/decisions"):
                 body, ctype = json.dumps({"scorecard": store.scorecard(), "decisions": store.decisions(100),
                                           "attribution": "Data by Coingecko API"}, default=str).encode(), "application/json"

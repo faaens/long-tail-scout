@@ -29,7 +29,7 @@ def load_env(path: str = ".env") -> None:
 def make_scout(db: str) -> Scout:
     key = os.environ.get("COINGECKO_API_KEY", "")
     mode = os.environ.get("COINGECKO_PLAN") or ("pro" if key else "public")
-    cg = CoinGecko(mode=mode, api_key=key, min_interval=2.1 if mode == "public" else 0.2)
+    cg = CoinGecko(mode=mode, api_key=key, min_interval=2.1 if mode in ("public", "demo") else 0.2)
     rpc = SolanaRPC(url=os.environ.get("SOLANA_RPC_URL") or "https://api.mainnet-beta.solana.com")
     return Scout(cg=cg, rpc=rpc, store=Store(db), max_investigations=int(os.environ.get("SCOUT_MAX_INVESTIGATIONS", "8")))
 
@@ -56,6 +56,7 @@ def main() -> None:
         print(json.dumps(store.scorecard(), indent=2))
         for d in store.decisions(15):
             print(f"{d['decided_at']}  {d['verdict']:5}  {d['symbol'] or '?':<12} {d['brief']}")
+        print("Data by Coingecko API")
     else:
         if a.serve:
             from .web import serve

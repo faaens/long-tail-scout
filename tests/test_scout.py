@@ -67,6 +67,15 @@ class ParseTests(unittest.TestCase):
         prices = parse_prices({"data": [{"attributes": {"address": "TokA111", "price_usd": "0.002"}}]})
         self.assertEqual(prices, {"TokA111": 0.002})
 
+    def test_null_fields_do_not_crash(self):
+        self.assertEqual(parse_pools({"data": [{"attributes": None, "relationships": None}], "included": None})[0]["token"], "")
+        self.assertEqual(parse_prices({"data": None}), {})
+
+    def test_bad_dates_give_no_age(self):
+        from scout.policy import age_minutes
+        self.assertIsNone(age_minutes("not-a-date"))
+        self.assertIsNotNone(age_minutes("2026-12-01T00:00:00"))
+
     def test_keyed_modes_need_a_key(self):
         with self.assertRaises(ValueError):
             CoinGecko(mode="pro")
@@ -166,6 +175,19 @@ class AgentTests(unittest.TestCase):
         self.scout.cycle()
         rug = [d for d in self.scout.store.decisions() if d["token"] == "RugTok1"][0]
         self.assertIn("rpc_error", rug["evidence"]["mint"])
+
+    def test_rpc_and_coingecko_both_silent_means_no_watch(self):
+        self.scout.rpc = SolanaRPC(post=lambda url, body: {"error": {"message": "429"}})
+        self.scout.cycle()
+        good = [d for d in self.scout.store.decisions() if d["token"] == "GoodTok"][0]
+        self.assertEqual(good["verdict"], AVOID)
+        self.assertIn("onchain check failed: authorities unverified", good["evidence"]["flags"])
+
+    def test_median_uses_both_middle_values(self):
+        self.scout.cycle()
+        self.scout.store.db.execute("UPDATE decisions SET verdict='WATCH'")
+        self.scout.store.db.commit()
+        self.assertAlmostEqual(self.scout.store.scorecard()[WATCH]["median_change_pct"], (100 - 90) / 2)
 
     def test_dashboard_has_attribution_and_escapes(self):
         self.scout.cycle()

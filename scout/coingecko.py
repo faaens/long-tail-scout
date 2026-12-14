@@ -1,4 +1,4 @@
-"""CoinGecko onchain (GeckoTerminal) client for Solana.
+﻿"""CoinGecko onchain (GeckoTerminal) client for Solana.
 
 Three modes share one JSON:API response shape:
 - pro:    https://pro-api.coingecko.com/api/v3/onchain  header x-cg-pro-api-key  (Analyst plan and up)
@@ -92,13 +92,13 @@ def _num(v: Any) -> float | None:
 
 def parse_pools(payload: dict) -> list[dict]:
     """Flatten a pools response into one record per pool with its base token."""
-    included = {(i["type"], i["id"]): i.get("attributes", {}) for i in payload.get("included", [])}
+    included = {(i.get("type"), i.get("id")): i.get("attributes") or {} for i in payload.get("included") or []}
     pools = []
-    for p in payload.get("data", []):
-        a = p.get("attributes", {})
-        rel = p.get("relationships", {})
-        base_id = rel.get("base_token", {}).get("data", {}).get("id", "")
-        dex_id = rel.get("dex", {}).get("data", {}).get("id", "")
+    for p in payload.get("data") or []:
+        a = p.get("attributes") or {}
+        rel = p.get("relationships") or {}
+        base_id = ((rel.get("base_token") or {}).get("data") or {}).get("id") or ""
+        dex_id = ((rel.get("dex") or {}).get("data") or {}).get("id") or ""
         token = included.get(("token", base_id), {})
         tx = a.get("transactions", {}) or {}
         vol = a.get("volume_usd", {}) or {}
@@ -134,15 +134,14 @@ def parse_token_info(payload: dict) -> dict:
         "holders": holders.get("count"),
         "top10_pct": _num(dist.get("top_10")),
         "coingecko_coin_id": a.get("coingecko_coin_id"),
-        "mint_authority": a.get("mint_authority"),
-        "freeze_authority": a.get("freeze_authority"),
+        **{k: a[k] for k in ("mint_authority", "freeze_authority") if k in a},
     }
 
 
 def parse_prices(payload: dict) -> dict[str, float]:
     out = {}
-    for t in payload.get("data", []):
-        a = t.get("attributes", {})
+    for t in payload.get("data") or []:
+        a = t.get("attributes") or {}
         price = _num(a.get("price_usd"))
         if a.get("address") and price is not None:
             out[a["address"]] = price

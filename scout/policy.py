@@ -15,13 +15,20 @@ MAX_DROP_H1_PCT = -50.0
 def age_minutes(created_at: str | None, now: datetime | None = None) -> float | None:
     if not created_at:
         return None
-    t = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    try:
+        t = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return None
     return ((now or datetime.now(timezone.utc)) - t).total_seconds() / 60
 
 
 def risk_flags(pool: dict, info: dict, mint: dict) -> list[str]:
     """Hard flags: any one of them forbids WATCH."""
     flags = []
+    if mint.get("rpc_error") and not mint.get("authorities_from_coingecko"):
+        flags.append("onchain check failed: authorities unverified")
     if mint.get("mint_authority"):
         flags.append("mint authority active: supply can be inflated")
     if mint.get("freeze_authority"):

@@ -26,13 +26,13 @@ Without a key the agent uses CoinGecko's keyless GeckoTerminal API at about 30 c
 
 | Step | What it does |
 | --- | --- |
-| Observe | `new_pools` and `trending_pools` for Solana; drops tokens it has already judged |
+| Observe | `new_pools` and `trending_pools` for Solana; drops tokens it has already judged in any pool |
 | Prioritise | Sorts by unique buyers and 1-hour volume; quiet pools spend no further calls and are revisited later |
 | Investigate | CoinGecko token info (GT Score, socials, holder concentration where the plan provides it) and the token's mint account over Solana RPC |
 | Decide | Hard risk flags force AVOID (if trading is active) or SKIP; WATCH needs two activity signals, one quality signal (GT Score 50+, socials or a CoinGecko listing) and no flag |
 | Explain | Template brief from the evidence, or an LLM brief when `LLM_BASE_URL` is set. The model can turn WATCH into SKIP but can never upgrade a verdict |
 | Act | Appends an alert to `alerts.jsonl`, prints it, and posts to Telegram when configured |
-| Grade | Re-prices every WATCH and AVOID call with `tokens/multi` and shows the median move since the call for each verdict |
+| Grade | Re-prices the 30 most recent WATCH and AVOID calls with one `tokens/multi` request per cycle and shows the median move since the call for each verdict |
 
 Hard risk flags: active mint authority, active freeze authority, risky Token-2022 extensions (permanent delegate, transfer hook, transfer fee, non-transferable, default frozen state, pausable), liquidity under $5,000, 20+ buys with zero sells in an hour, price down 50% or more in an hour, top-10 holders above 60%.
 
