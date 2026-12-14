@@ -1,0 +1,6 @@
+﻿.env
+*.db
+*.db-journal
+alerts.jsonl
+__pycache__/
+.venv/
