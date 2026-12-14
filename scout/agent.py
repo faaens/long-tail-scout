@@ -1,4 +1,4 @@
-"""The scout loop: observe new and trending Solana pools, investigate, decide, act, then grade earlier calls."""
+﻿"""The scout loop: observe new and trending Solana pools, investigate, decide, act, then grade earlier calls."""
 from __future__ import annotations
 
 import json
@@ -63,7 +63,11 @@ class Scout:
         tokens = self.store.tracked_tokens()
         if not tokens:
             return 0
-        prices = parse_prices(self.cg.tokens_multi(tokens))
+        try:
+            prices = parse_prices(self.cg.tokens_multi(tokens))
+        except Exception as e:  # grading must not lose the cycle's decisions
+            self.log(f"grading skipped: {str(e)[:120]}")
+            return 0
         for token, price in prices.items():
             self.store.add_check(token, price)
         return len(prices)

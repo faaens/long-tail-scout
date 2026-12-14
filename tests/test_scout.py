@@ -102,6 +102,15 @@ class PolicyTests(unittest.TestCase):
         d = decide(self.active_pool(sells_h1=0, buys_h1=50), parse_token_info(info_payload()), {"risky_extensions": []})
         self.assertTrue(any("no sells" in f for f in d["flags"]))
 
+    def test_crash_in_last_hour_is_flagged(self):
+        d = decide(self.active_pool(change_h1=-72.0), parse_token_info(info_payload()), {"risky_extensions": []})
+        self.assertEqual(d["verdict"], AVOID)
+        self.assertIn("price down 72% in 1h", d["flags"])
+
+    def test_activity_without_any_quality_signal_is_skip(self):
+        info = parse_token_info(info_payload(gt=10.0, socials=False))
+        self.assertEqual(decide(self.active_pool(), info, {"risky_extensions": []})["verdict"], SKIP)
+
     def test_quiet_token_is_skip(self):
         d = decide(self.active_pool(buyers_h1=2, volume_h1=100, buys_h1=2, sells_h1=2), parse_token_info(info_payload()), {"risky_extensions": []})
         self.assertEqual(d["verdict"], SKIP)

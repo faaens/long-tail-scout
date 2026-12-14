@@ -4,3 +4,4 @@
 alerts.jsonl
 __pycache__/
 .venv/
+*.log

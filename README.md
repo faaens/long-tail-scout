@@ -1,8 +1,8 @@
-# Long Tail Scout
+﻿# Long Tail Scout
 
 An autonomous agent for the Solana long tail. Every cycle it pulls new and trending Solana pools from the CoinGecko onchain API, spends its call budget on the pools where people are actually trading, reads each token's mint account on Solana, decides **WATCH**, **AVOID** or **SKIP** with the evidence behind it, raises an alert, and later re-prices every call so it can grade its own track record.
 
-Built for the AI Agents track of *Long Tail: a Coingecko API Hackathon on Solana*, 1–15 December 2026.
+Built for the AI Agents track of *Long Tail: a Coingecko API Hackathon on Solana*, 1â€“15 December 2026.
 
 ## Why
 
@@ -29,12 +29,12 @@ Without a key the agent uses CoinGecko's keyless GeckoTerminal API at about 30 c
 | Observe | `new_pools` and `trending_pools` for Solana; drops tokens it has already judged |
 | Prioritise | Sorts by unique buyers and 1-hour volume; quiet pools spend no further calls and are revisited later |
 | Investigate | CoinGecko token info (GT Score, socials, holder concentration where the plan provides it) and the token's mint account over Solana RPC |
-| Decide | Hard risk flags force AVOID or SKIP; WATCH needs at least two independent activity signals and no flag |
+| Decide | Hard risk flags force AVOID (if trading is active) or SKIP; WATCH needs two activity signals, one quality signal (GT Score 50+, socials or a CoinGecko listing) and no flag |
 | Explain | Template brief from the evidence, or an LLM brief when `LLM_BASE_URL` is set. The model can turn WATCH into SKIP but can never upgrade a verdict |
 | Act | Appends an alert to `alerts.jsonl`, prints it, and posts to Telegram when configured |
 | Grade | Re-prices every WATCH and AVOID call with `tokens/multi` and shows the median move since the call for each verdict |
 
-Hard risk flags: active mint authority, active freeze authority, risky Token-2022 extensions (permanent delegate, transfer hook, transfer fee, non-transferable, default frozen state, pausable), liquidity under $5,000, 20+ buys with zero sells in an hour, top-10 holders above 60%.
+Hard risk flags: active mint authority, active freeze authority, risky Token-2022 extensions (permanent delegate, transfer hook, transfer fee, non-transferable, default frozen state, pausable), liquidity under $5,000, 20+ buys with zero sells in an hour, price down 50% or more in an hour, top-10 holders above 60%.
 
 ## How Coingecko API is used
 

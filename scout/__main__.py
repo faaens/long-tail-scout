@@ -1,9 +1,10 @@
-"""CLI: python -m scout run [--once] [--interval 120] | serve | report"""
+﻿"""CLI: python -m scout run [--once] [--interval 120] | serve | report"""
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import sys
 import threading
 import time
 from pathlib import Path
@@ -34,6 +35,7 @@ def make_scout(db: str) -> Scout:
 
 
 def main() -> None:
+    sys.stdout.reconfigure(line_buffering=True)
     load_env()
     ap = argparse.ArgumentParser(prog="scout")
     ap.add_argument("--db", default=os.environ.get("SCOUT_DB", "scout.db"))

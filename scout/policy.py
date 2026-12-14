@@ -1,4 +1,4 @@
-"""Deterministic risk and momentum rules. The LLM may explain a verdict but never overrides a hard risk flag."""
+﻿"""Deterministic risk and momentum rules. The LLM may explain a verdict but never overrides a hard risk flag."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -9,6 +9,7 @@ MIN_LIQUIDITY_USD = 5_000
 MIN_BUYERS_H1 = 15
 MIN_VOLUME_H1 = 10_000
 MAX_TOP10_PCT = 60.0
+MAX_DROP_H1_PCT = -50.0
 
 
 def age_minutes(created_at: str | None, now: datetime | None = None) -> float | None:
@@ -31,6 +32,9 @@ def risk_flags(pool: dict, info: dict, mint: dict) -> list[str]:
         flags.append(f"liquidity under ${MIN_LIQUIDITY_USD:,}")
     if (pool.get("buys_h1") or 0) >= 20 and (pool.get("sells_h1") or 0) == 0:
         flags.append("buys but no sells in 1h: possible sell block")
+    chg = pool.get("change_h1")
+    if chg is not None and chg <= MAX_DROP_H1_PCT:
+        flags.append(f"price down {abs(chg):.0f}% in 1h")
     top10 = info.get("top10_pct")
     if top10 is not None and top10 > MAX_TOP10_PCT:
         flags.append(f"top 10 holders own {top10:.0f}%")
@@ -66,7 +70,7 @@ def decide(pool: dict, info: dict, mint: dict) -> dict:
     quality = quality_signals(info)
     if flags:
         verdict = AVOID if momentum else SKIP
-    elif len(momentum) >= 2:
+    elif len(momentum) >= 2 and quality:
         verdict = WATCH
     else:
         verdict = SKIP
